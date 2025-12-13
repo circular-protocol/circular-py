@@ -3,7 +3,7 @@
 The Circular Protocol API suite provides a robust and efficient interface for interacting with the Circular Protocol, a decentralized and highly scalable blockchain network. These APIs enable developers to integrate, query, and execute operations on the Circular Protocol blockchain, supporting a wide range of decentralized applications (dApps), financial transactions, and smart contracts.
 
 ## Docs
-Official documentation for the Python API and many more languages on [GitBook](https://circular-protocol.gitbook.io/circular-sdk/api-docs/python)
+Find more on [GitBook](https://circular-protocol.gitbook.io/standard-apis)
 
 ## Installation
 
