@@ -7,5 +7,6 @@ venv/
 dist/
 build/
 .DS_Store
+.vscode/
 GEMINI.md
-CLAUDE.md
+CLAUDE.md.vscode/
