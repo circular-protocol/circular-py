@@ -1,6 +1,17 @@
-# Author: Danny De Novi
-# Last Modified: 2024-09-22
-# Purpose: Circular Python SDK
+"""
+LLMs.txt/AGENTS.md Metadata:
+Circular Protocol - Standard APIs SDK
+This module 'nag_functions.py' defines NAG (Network Access Gateway) function
+endpoint constants for the Circular Protocol SDK. These constants are used
+to construct API request URLs for blockchain interactions.
+
+Part of: Circular Protocol Python SDK
+Domain: Standard API / Blockchain Interaction
+"""
+
+# Author: Danny De Novi (Original), Metadata added for modular architecture
+# Last Modified: 2025-12-12
+# Purpose: Circular Python SDK - NAG Function Constants
 
 ########### NAG FUNCTIONS ###########
 _TEST_CONTRACT = 'Circular_TestContract_'

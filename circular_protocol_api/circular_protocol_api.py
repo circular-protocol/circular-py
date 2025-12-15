@@ -1,30 +1,79 @@
-# Author: Danny De Novi
-# Last Modified: 2025-01-28
-# Purpose: Circular Python SDK
+"""
+LLMs.txt/AGENTS.md Metadata:
+Circular Protocol - Standard APIs SDK
+This file, 'circular_protocol_api.py', defines the CircularProtocolAPI class,
+which acts as the main non-breaking Facade for the Circular Protocol SDK.
+It manages configuration and delegates all public method calls to its internal,
+modular components (WalletAPI, ContractAPI, BlockchainAPI, etc.), ensuring
+backward compatibility for external users interacting with the Circular Layer 1
+Blockchain Protocol.
+
+Part of: Circular Protocol Python SDK
+Domain: Standard API / Blockchain Interaction
+"""
+
+# Author: Danny De Novi (Original), Refactored for modular architecture
+# Last Modified: 2025-12-12
+# Purpose: Circular Python SDK - Main Facade (Non-Breaking)
 
 import json
 import time
-import circular_protocol_api.nag_functions as nag
-import circular_protocol_api.helper as helper
-import hashlib
+
+from .core import nag_functions as nag
+from .core import utils
+
+# Import modular implementation classes
+from .wallet.wallet import WalletAPI
+from .contract.contract import ContractAPI
+from .blockchain.block import BlockchainAPI
+from .blockchain.transaction import TransactionAPI
+from .blockchain.asset import AssetAPI
+from .blockchain.domain import DomainAPI
+from .blockchain.voucher import VoucherAPI
+
+
 class CircularProtocolAPI:
+    """
+    The main non-breaking Facade for the Circular Protocol SDK.
+    All public methods delegate their logic to internal, modular classes.
+    
+    This class preserves 100% backward compatibility with the original API.
+    All method signatures remain unchanged from version 1.0.8.
+    """
 
-
-    # Private attributes
+    # Private attributes (retained from original)
     __version__ = '1.0.8'
     __NAG_URL__ = 'https://nag.circularlabs.io/NAG.php?cep='
     __NAG_KEY__ = ''
     __lastError__ = ''
 
     def __init__(self):
-        pass
+        # Initialize modular delegates with current configuration
+        self._wallet_api = WalletAPI(self.__NAG_URL__, self.__version__)
+        self._contract_api = ContractAPI(self.__NAG_URL__, self.__version__)
+        self._blockchain_api = BlockchainAPI(self.__NAG_URL__, self.__version__)
+        self._transaction_api = TransactionAPI(self.__NAG_URL__, self.__version__)
+        self._asset_api = AssetAPI(self.__NAG_URL__, self.__version__)
+        self._domain_api = DomainAPI(self.__NAG_URL__, self.__version__)
+        self._voucher_api = VoucherAPI(self.__NAG_URL__, self.__version__)
 
-    ######## NAG GETTERS AND SETTERS ########
+    def _update_delegates_url(self, url: str):
+        """Propagate URL change to all delegates."""
+        for delegate in [
+            self._wallet_api, self._contract_api, self._blockchain_api,
+            self._transaction_api, self._asset_api, self._domain_api,
+            self._voucher_api
+        ]:
+            delegate._nag_url = url
+
+    ######## NAG GETTERS AND SETTERS (Kept in Facade for state management) ########
+    
     def setNAGKey(self, key):
         self.__NAG_KEY__ = key
 
     def setNAGURL(self, url):
         self.__NAG_URL__ = url
+        self._update_delegates_url(url)
 
     def getNAGKey(self):
         return self.__NAG_KEY__
@@ -38,11 +87,9 @@ class CircularProtocolAPI:
     def getVersion(self):
         return self.__version__
 
-    ################################ SMART CONTRACT ########################################
-
+    ################################ SMART CONTRACT (Delegated) ########################################
 
     def testContract(self, blockchain, sender, project):
-
         """
         Test the execution of a smart contract
         
@@ -53,22 +100,10 @@ class CircularProtocolAPI:
             
         Returns:
             returns the response of the smart contract
-    """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'From': helper.hexFix(sender),
-            'Timestamp': helper.getFormattedTimestamp(),
-            'Project': helper.hexFix(project),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._TEST_CONTRACT, self.__NAG_URL__)
-        
-  
+        """
+        return self._contract_api.testContract(blockchain, sender, project)
 
     def callContract(self, blockchain, sender, address, request):
-        
         """
         Local Smart Contract Call
         
@@ -81,24 +116,11 @@ class CircularProtocolAPI:
         Returns:
             returns the response of the smart contract
         """
+        return self._contract_api.callContract(blockchain, sender, address, request)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'From': helper.hexFix(sender),
-            'Address': helper.hexFix(address),
-            'Request': helper.stringToHex(request),
-            'Timestamp': helper.getFormattedTimestamp(),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._CALL_CONTRACT, self.__NAG_URL__)
-        
-
-    ################################ WALLET FUNCTIONS ########################################
-
+    ################################ WALLET FUNCTIONS (Delegated) ########################################
 
     def checkWallet(self, blockchain, address):
-
         """
         Check if a wallet is registered on the blockchain
 
@@ -109,18 +131,9 @@ class CircularProtocolAPI:
         Returns:
             The wallet status in json parsed format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'Version': self.__version__
-        }
-        
-        return helper.sendRequest(data, nag._CHECK_WALLET, self.__NAG_URL__)
-    
+        return self._wallet_api.checkWallet(blockchain, address)
 
     def getWallet(self, blockchain, address):
-        
         """
         Retrieves a wallet information
 
@@ -131,18 +144,9 @@ class CircularProtocolAPI:
         Returns:
             Wallet information in json parsed format
         """
+        return self._wallet_api.getWallet(blockchain, address)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_WALLET, self.__NAG_URL__)
-    
-
-    def getWalletBalance(self, blockchain, address, asset) :
-        
+    def getWalletBalance(self, blockchain, address, asset):
         """
         Retrieves the wallet balance
 
@@ -154,16 +158,8 @@ class CircularProtocolAPI:
         Returns:
             Wallet balance and a description in list format
         """
+        return self._wallet_api.getWalletBalance(blockchain, address, asset)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'Asset': helper.hexFix(asset),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_WALLET_BALANCE, self.__NAG_URL__)
-    
     def getWalletNonce(self, blockchain, address):
         """
         Retrieves the wallet nonce
@@ -175,18 +171,9 @@ class CircularProtocolAPI:
         Returns:
             Wallet nonce in a dictionary format
         """
+        return self._wallet_api.getWalletNonce(blockchain, address)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_WALLET_NONCE, self.__NAG_URL__)
-        
-        
     def registerWallet(self, blockchain, publicKey):
-
         """
         Register a wallet on a desired blockchain
         The same wallet can be registered on multiple blockchains
@@ -198,36 +185,11 @@ class CircularProtocolAPI:
         Returns:
             Transaction ID
         """
-        
-        blockchain = helper.hexFix(blockchain)
-        publicKey = helper.hexFix(publicKey)
+        return self._wallet_api.registerWallet(blockchain, publicKey, self._transaction_api)
 
-        sender = helper.sha256(publicKey)
-        to = sender
-        nonce = '0'
-        type = 'C_TYPE_REGISTERWALLET'
-        payloadObj = {
-            "Action" : "CP_REGISTERWALLET",
-            "PublicKey": publicKey,
-            }
-        
-        jsonStr = json.dumps(payloadObj) 
-        payload = jsonStr.encode().hex()
-        timestamp = helper.getFormattedTimestamp()
-        dataToHash = blockchain + sender + to + payload + nonce + timestamp
-
-
-        id = helper.sha256(dataToHash)
-        signature = ""
-
-        return self.sendTransaction(id, sender, to, timestamp, type, payload, nonce, signature, blockchain)
-    
-
-    ######################################## DOMAINS MANAGEMENT ########################################
-
+    ######################################## DOMAINS MANAGEMENT (Delegated) ########################################
 
     def getDomain(self, blockchain, name):
-            
         """
         Resolves the domain name returning the wallet address associated to the domain name
 
@@ -238,20 +200,11 @@ class CircularProtocolAPI:
         Returns:
             Wallet address associated to the domain name
         """
+        return self._domain_api.getDomain(blockchain, name)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Domain': helper.stringToHex(name),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_DOMAIN, self.__NAG_URL__)
-        
-    ######################################## PARAMETRIC ASSETS MANAGEMENT ########################################
-
+    ######################################## PARAMETRIC ASSETS MANAGEMENT (Delegated) ########################################
 
     def getAssetList(self, blockchain):
-        
         """
         Retrieves the list of assets minted on a specific blockchain
 
@@ -261,18 +214,9 @@ class CircularProtocolAPI:
         Returns:
             List of assets in json parsed format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_ASSET_LIST, self.__NAG_URL__)
-        
-
+        return self._asset_api.getAssetList(blockchain)
 
     def getAsset(self, blockchain, name: str):
-
         """
         Retrieves the asset descriptor
 
@@ -283,18 +227,9 @@ class CircularProtocolAPI:
         Returns:
             Token descriptor in json parsed format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'AssetName': name,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_ASSET, self.__NAG_URL__)
-
+        return self._asset_api.getAsset(blockchain, name)
 
     def getAssetSupply(self, blockchain, name):
-
         """
         Retrieves the asset supply
 
@@ -305,19 +240,11 @@ class CircularProtocolAPI:
         Returns:
             Asset supply in a dictionary format
         """
+        return self._asset_api.getAssetSupply(blockchain, name)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'AssetName': helper.hexFix(name),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_ASSET_SUPPLY, self.__NAG_URL__)
-        
-    ######################################## VOUCHERS MANAGEMENT ########################################
+    ######################################## VOUCHERS MANAGEMENT (Delegated) ########################################
 
     def getVoucher(self, blockchain, code: str):
-
         """
         Retrieves the voucher information
 
@@ -328,20 +255,11 @@ class CircularProtocolAPI:
         Returns:
             Voucher information in json parsed format
         """
+        return self._voucher_api.getVoucher(blockchain, code)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Code': helper.hexFix(code), 
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_VOUCHER, self.__NAG_URL__)
-
-      
-    ######################################## BLOCKS MANAGEMENT ########################################
+    ######################################## BLOCKS MANAGEMENT (Delegated) ########################################
 
     def getBlockRange(self, blockchain, start, end):
-
         """
         Retrieves all blocks in a specified range
         
@@ -353,19 +271,9 @@ class CircularProtocolAPI:
         Returns:
             List of blocks in json parsed format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Start': start,
-            'End': end,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_BLOCK_RANGE, self.__NAG_URL__)
-        
+        return self._blockchain_api.getBlockRange(blockchain, start, end)
 
     def getBlock(self, blockchain, number):
-        
         """
         Retrieves a block
 
@@ -376,19 +284,9 @@ class CircularProtocolAPI:
         Returns:
             Block information in json parsed format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'BlockNumber': number,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_BLOCK, self.__NAG_URL__)
-    
-
+        return self._blockchain_api.getBlock(blockchain, number)
 
     def getBlockCount(self, blockchain):
-
         """
         Retrieves the number of blocks minted on a blockchain
         
@@ -398,19 +296,11 @@ class CircularProtocolAPI:
         Returns:
             Number of blocks minted
         """
+        return self._blockchain_api.getBlockCount(blockchain)
 
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_BLOCK_COUNT, self.__NAG_URL__)
-    
-    ######################################## ANALYTICS ########################################
-
+    ######################################## ANALYTICS (Delegated) ########################################
 
     def getAnalytics(self, blockchain):
-
         """
         Retrieves the blockchain analytics
 
@@ -420,32 +310,17 @@ class CircularProtocolAPI:
         Returns:
             Blockchain analytics in dictionary format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_ANALYTICS, self.__NAG_URL__)
-        
+        return self._blockchain_api.getAnalytics(blockchain)
 
     def getBlockchains(self):
-        
         """
         Retrieves the list of blockchains available on the network
         """
+        return self._blockchain_api.getBlockchains()
 
-        data = {}
-        
-        return helper.sendRequest(data, nag._GET_BLOCKCHAINS, self.__NAG_URL__)
-
-        
-    
-    ######################################## TRANSACTIONS ########################################
-
+    ######################################## TRANSACTIONS (Delegated) ########################################
 
     def getPendingTransaction(self, blockchain, TxID):
-
         """
         Retrieves a pending transaction
         
@@ -456,18 +331,9 @@ class CircularProtocolAPI:
         Returns:
             Transaction information in a dictionary format
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'ID': helper.hexFix(TxID),
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_PENDING_TRANSACTION, self.__NAG_URL__)
-        
+        return self._transaction_api.getPendingTransaction(blockchain, TxID)
 
     def getTransactionByID(self, blockchain, TxID, start, end):
-
         """
         Searches a transaction by its ID
 
@@ -479,22 +345,10 @@ class CircularProtocolAPI:
 
         Returns:
             Transaction information in a dictionary format
-
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'ID': helper.hexFix(TxID),
-            'Start': start, 
-            'End': end,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_TRANSACTION_BY_ID, self.__NAG_URL__)
-        
+        return self._transaction_api.getTransactionByID(blockchain, TxID, start, end)
 
     def getTransactionByNode(self, blockchain, nodeId, start, end):
-
         """
         Searches all transactions broadcasted by a specific node
 
@@ -506,24 +360,10 @@ class CircularProtocolAPI:
 
         Returns:
             List of transactions in a list of dictionaries list[dict]
-
-        
-
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'NodeID': helper.hexFix(nodeId),
-            'Start': start, 
-            'End': end, 
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_TRANSACTION_BY_NODE, self.__NAG_URL__)
-        
+        return self._transaction_api.getTransactionByNode(blockchain, nodeId, start, end)
 
     def getTransactionsByAddress(self, blockchain, address, start, end):
-        
         """
         Searches all transactions involving a specified address
 
@@ -536,21 +376,9 @@ class CircularProtocolAPI:
         Returns:
             List of transactions in a list of dictionaries list[dict] 
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'Start': start,
-            'End': end,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_TRANSACTIONS_BY_ADDRESS, self.__NAG_URL__)
-        
+        return self._transaction_api.getTransactionsByAddress(blockchain, address, start, end)
 
     def getTransactionByDate(self, blockchain, address, startDate, endDate):
-
-
         """
         Searches all transactions involving a specified address in a specified timeframe
 
@@ -563,20 +391,9 @@ class CircularProtocolAPI:
         Returns:
             List of transactions in a list of dictionaries list[dict] 
         """
-
-        data = {
-            'Blockchain': helper.hexFix(blockchain),
-            'Address': helper.hexFix(address),
-            'StartDate': startDate,
-            'EndDate': endDate,
-            'Version': self.__version__
-        }
-
-        return helper.sendRequest(data, nag._GET_TRANSACTION_BY_DATE, self.__NAG_URL__)
-
+        return self._transaction_api.getTransactionByDate(blockchain, address, startDate, endDate)
 
     def sendTransaction(self, id, sender, to, timestamp, type, payload, nonce, signature, blockchain):
-
         """
         Sends a transaction to a desired blockchain
 
@@ -594,22 +411,9 @@ class CircularProtocolAPI:
         Returns:
             Transaction ID
         """
-
-        data = {
-            'ID': helper.hexFix(id),
-            'From': helper.hexFix(sender),
-            'To': helper.hexFix(to),
-            'Timestamp': timestamp,
-            'Type': type,
-            'Payload': helper.hexFix(payload),
-            'Nonce': nonce,
-            'Signature': helper.hexFix(signature),
-            'Blockchain': helper.hexFix(blockchain),
-            'Version': self.__version__
-        } 
-
-        return helper.sendRequest(data, nag._SEND_TRANSACTION, self.__NAG_URL__)
-
+        return self._transaction_api.sendTransaction(
+            id, sender, to, timestamp, type, payload, nonce, signature, blockchain
+        )
 
     def getTransactionOutcome(self, Blockchain, TxID, timeoutSec, intervalSec=10):
         """
@@ -624,24 +428,4 @@ class CircularProtocolAPI:
         Returns:
             Transaction outcome
         """
-
-        def checkTransaction():
-            elapsedTime = helper.datetime.now() - startTime
-            print('Checking transaction...', elapsedTime, timeoutSec)
-
-            if elapsedTime.total_seconds() > timeoutSec:
-                print('Timeout exceeded')
-                raise TimeoutError('Timeout exceeded')
-
-            data = self.getTransactionByID(Blockchain, TxID, 0, 10)
-            #print('Data received:', data)
-            if data['Result'] == 200 and data['Response'] != 'Transaction Not Found' and data['Response']['Status'] != 'Pending':
-                return data
-            else:
-                print('Transaction not yet confirmed or not found, polling again...')
-                time.sleep(intervalSec)
-                return checkTransaction()
-
-        startTime = helper.datetime.now()
-
-        return checkTransaction()
+        return self._transaction_api.getTransactionOutcome(Blockchain, TxID, timeoutSec, intervalSec)
